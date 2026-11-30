@@ -8,7 +8,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' https:",
-  "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
+  // megaplay.buzz hosts the embedded episode player used by the Watch page
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://megaplay.buzz",
   "connect-src 'self' https://graphql.anilist.co https://api.animethemes.moe https://api.ani.zip",
   "font-src 'self' data:",
   "object-src 'none'",
@@ -17,6 +18,9 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {

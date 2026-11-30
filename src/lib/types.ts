@@ -73,6 +73,7 @@ export interface RelationEdge {
 }
 
 export interface AnimeDetail extends AnimeSummary {
+  malId: number | null;
   synonyms: string[];
   duration: number | null;
   source: string | null;

@@ -329,7 +329,7 @@ export const getAnimeDetail = cache(async function getAnimeDetail(
     `query($id:Int){
       Media(id:$id,type:ANIME,isAdult:false){
         ${CARD}
-        synonyms duration source popularity favourites siteUrl
+        idMal synonyms duration source popularity favourites siteUrl
         startDate { year month day }
         endDate { year month day }
         studios { edges { isMain node { name isAnimationStudio } } }
@@ -357,6 +357,7 @@ export const getAnimeDetail = cache(async function getAnimeDetail(
   const base = mapCard(m);
   return {
     ...base,
+    malId: m.idMal ?? null,
     synonyms: m.synonyms ?? [],
     duration: m.duration ?? null,
     source: m.source ?? null,

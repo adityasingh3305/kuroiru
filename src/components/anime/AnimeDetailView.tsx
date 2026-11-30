@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Star } from "lucide-react";
+import { ExternalLink, Play, Star } from "lucide-react";
 import type { AnimeDetail } from "@/lib/types";
 import { airStatusColor, formatLabel, titleCase } from "@/lib/format";
 import { pickImage, useAniZip } from "@/lib/aniZip";
@@ -94,6 +94,8 @@ export default function AnimeDetailView({
     );
   }
 
+  const resume = progress > 0 && (!anime.episodes || progress < anime.episodes);
+  const watchHref = resume ? `/watch/${anime.id}?ep=${progress + 1}` : `/watch/${anime.id}`;
   const statusColor = airStatusColor(anime.status);
   const alt = [anime.native, anime.romaji !== anime.title ? anime.romaji : null].filter(Boolean);
   const fanart = pickImage(zip, "Fanart");
@@ -163,7 +165,20 @@ export default function AnimeDetailView({
           </div>
         </div>
 
-        <div className="mt-5">
+        {anime.status !== "NOT_YET_RELEASED" && (
+          <Link
+            href={watchHref}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "mt-5 h-11 w-full gap-2 text-sm font-semibold sm:w-auto sm:px-6",
+            )}
+          >
+            <Play className="size-4 fill-current" />
+            {resume ? `Continue · Episode ${progress + 1}` : "Watch now"}
+          </Link>
+        )}
+
+        <div className="mt-3">
           <WatchlistButton anime={anime} />
         </div>
 

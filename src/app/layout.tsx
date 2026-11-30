@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <footer className="border-t border-border px-4 pb-24 pt-8 text-center text-xs text-dim sm:px-6 md:pb-8">
-          Data from AniList &amp; AnimeThemes. Kuroiru is an unofficial fan project.
+          Data from AniList &amp; AnimeThemes. Streams are served by a third-party player. Kuroiru is an unofficial fan project.
         </footer>
         <Suspense fallback={null}>
           <ModalHost />

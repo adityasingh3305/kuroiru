@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, Star } from "lucide-react";
+import Link from "next/link";
+import { Clock, Play, Star } from "lucide-react";
 import { cleanEpisodeText, splitEpisodes, useAniZip, type AniZipEpisode } from "@/lib/aniZip";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +15,13 @@ function EpisodeRow({
   progress,
   isOpen,
   onToggle,
+  watchHref,
 }: {
   ep: AniZipEpisode;
   progress: number;
   isOpen: boolean;
   onToggle: () => void;
+  watchHref?: string;
 }) {
   const isNum = /^\d+$/.test(ep.episode);
   const watched = isNum && Number(ep.episode) <= progress;
@@ -27,6 +30,7 @@ function EpisodeRow({
   const text = cleanEpisodeText(ep.summary ?? ep.overview);
 
   return (
+    <div className="relative">
     <button
       type="button"
       onClick={onToggle}
@@ -92,6 +96,19 @@ function EpisodeRow({
         </div>
       </Card>
     </button>
+    {watchHref && (
+      <Link
+        href={watchHref}
+        aria-label={`Watch episode ${ep.episode}`}
+        title={`Watch episode ${ep.episode}`}
+        className="group/play absolute left-2 top-2 grid h-14 w-24 place-items-center rounded-md bg-black/30 text-white outline-none transition-colors hover:bg-black/55 focus-visible:ring-2 focus-visible:ring-primary sm:left-2.5 sm:top-2.5 sm:h-[72px] sm:w-32"
+      >
+        <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform group-hover/play:scale-110">
+          <Play className="size-4 fill-current" />
+        </span>
+      </Link>
+    )}
+    </div>
   );
 }
 
@@ -121,6 +138,8 @@ export default function TabEpisodes({
     return <p className="py-10 text-center text-sm text-dim">No episode data available.</p>;
   }
 
+  const watchHref = (ep: string) =>
+    /^\d+$/.test(ep) ? `/watch/${anilistId}?ep=${ep}` : undefined;
   const toggle = (ep: string) => setOpen((cur) => (cur === ep ? null : ep));
 
   return (
@@ -133,6 +152,7 @@ export default function TabEpisodes({
               progress={progress}
               isOpen={open === e.episode}
               onToggle={() => toggle(e.episode)}
+              watchHref={watchHref(e.episode)}
             />
           </BlurFade>
         ) : (
@@ -142,6 +162,7 @@ export default function TabEpisodes({
             progress={progress}
             isOpen={open === e.episode}
             onToggle={() => toggle(e.episode)}
+            watchHref={watchHref(e.episode)}
           />
         ),
       )}
