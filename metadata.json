@@ -1,0 +1,6 @@
+{
+  "name": "Kuroiru Codebase Audit & Fixed Repo",
+  "description": "Fixed and simplified Kuroiru codebase with audit report.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
