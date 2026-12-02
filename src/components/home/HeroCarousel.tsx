@@ -30,9 +30,7 @@ function HeroSlide({
   onPlan: () => void;
 }) {
   const [wanted, setWanted] = useState(near);
-  useEffect(() => {
-    if (near) setWanted(true);
-  }, [near]);
+  if (near && !wanted) setWanted(true);
 
   const { data } = useAniZip(wanted ? a.id : null);
   const [badFanart, setBadFanart] = useState<string | null>(null);

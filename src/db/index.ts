@@ -6,12 +6,16 @@ const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsDrizzleDb?: NodePgDatabase;
 };
 
+export function isDatabaseConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL?.trim());
+}
+
 export function getPool(): Pool {
   if (globalForDb.__arenaNextJsPostgresqlPool) {
     return globalForDb.__arenaNextJsPostgresqlPool;
   }
 
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is required");
   }
@@ -20,10 +24,8 @@ export function getPool(): Pool {
     connectionString: databaseUrl,
   });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.__arenaNextJsPostgresqlPool = pool;
-  }
-
+  // Always cache the shared pool across both development and production.
+  globalForDb.__arenaNextJsPostgresqlPool = pool;
   return pool;
 }
 

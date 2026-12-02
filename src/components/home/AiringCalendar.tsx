@@ -22,9 +22,12 @@ export default function AiringCalendar({ schedule }: { schedule: ScheduleItem[] 
   const hydrated = useStore((s) => s.hydrated);
 
   useEffect(() => {
-    setNow(Date.now());
+    const init = setTimeout(() => setNow(Date.now()), 0);
     const iv = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(iv);
+    return () => {
+      clearTimeout(init);
+      clearInterval(iv);
+    };
   }, []);
 
   const todayKey = now > 0 ? dayKey(new Date(now)) : "";

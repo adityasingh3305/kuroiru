@@ -11,41 +11,41 @@ import { BorderBeam } from "@/components/ui/border-beam";
 import { cn } from "@/lib/utils";
 
 type ThemesLoad =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "empty" }
-  | { status: "ready"; themes: AnimeTheme[] };
+  | { animeId: number; status: "error" }
+  | { animeId: number; status: "empty" }
+  | { animeId: number; status: "ready"; themes: AnimeTheme[] };
 
 type PlayerState =
-  | { status: "idle" }
-  | { status: "playing" | "error"; theme: AnimeTheme; audioOnly: boolean };
+  | { animeId: number; status: "idle" }
+  | { animeId: number; status: "playing" | "error"; theme: AnimeTheme; audioOnly: boolean };
 
 export default function TabMusic({ animeId }: { animeId: number }) {
-  const [load, setLoad] = useState<ThemesLoad>({ status: "loading" });
-  const [player, setPlayer] = useState<PlayerState>({ status: "idle" });
+  const [loaded, setLoaded] = useState<ThemesLoad | null>(null);
+  const [playerState, setPlayerState] = useState<PlayerState>({ animeId, status: "idle" });
 
   useEffect(() => {
     const ctrl = new AbortController();
-    setLoad({ status: "loading" });
-    setPlayer({ status: "idle" });
 
     fetch(`/api/themes/${animeId}`, { signal: ctrl.signal })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error("AnimeThemes unavailable");
         if (Array.isArray(d.themes) && d.themes.length > 0) {
-          setLoad({ status: "ready", themes: d.themes });
+          setLoaded({ animeId, status: "ready", themes: d.themes });
         } else {
-          setLoad({ status: "empty" });
+          setLoaded({ animeId, status: "empty" });
         }
       })
       .catch(() => {
         if (!ctrl.signal.aborted) {
-          setLoad({ status: "error" });
+          setLoaded({ animeId, status: "error" });
         }
       });
     return () => ctrl.abort();
   }, [animeId]);
+
+  const load = loaded?.animeId === animeId ? loaded : { status: "loading" as const };
+  const player = playerState.animeId === animeId ? playerState : { animeId, status: "idle" as const };
 
   const playingTheme = player.status !== "idle" ? player.theme : null;
   const isAudioOnly = player.status !== "idle" && player.audioOnly;
@@ -99,7 +99,9 @@ export default function TabMusic({ animeId }: { animeId: number }) {
               <li key={t.id}>
                 <button
                   type="button"
-                  onClick={() => setPlayer({ status: "playing", theme: t, audioOnly: false })}
+                  onClick={() =>
+                    setPlayerState({ animeId, status: "playing", theme: t, audioOnly: false })
+                  }
                   disabled={t.videos.length === 0}
                   className="block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-40 active:scale-[0.99]"
                 >
@@ -156,9 +158,14 @@ export default function TabMusic({ animeId }: { animeId: number }) {
             autoPlay
             playsInline
             onError={() => {
-              setPlayer((prev) =>
-                prev.status !== "idle"
-                  ? { status: "error", theme: prev.theme, audioOnly: prev.audioOnly }
+              setPlayerState((prev) =>
+                prev.animeId === animeId && prev.status !== "idle"
+                  ? {
+                      animeId,
+                      status: "error",
+                      theme: prev.theme,
+                      audioOnly: prev.audioOnly,
+                    }
                   : prev,
               );
             }}
@@ -174,9 +181,14 @@ export default function TabMusic({ animeId }: { animeId: number }) {
                 variant="outline"
                 size="xs"
                 onClick={() => {
-                  setPlayer((prev) =>
-                    prev.status !== "idle"
-                      ? { status: "playing", theme: prev.theme, audioOnly: !prev.audioOnly }
+                  setPlayerState((prev) =>
+                    prev.animeId === animeId && prev.status !== "idle"
+                      ? {
+                          animeId,
+                          status: "playing",
+                          theme: prev.theme,
+                          audioOnly: !prev.audioOnly,
+                        }
                       : prev,
                   );
                 }}

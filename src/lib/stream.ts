@@ -2,8 +2,9 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { AnimeSummary } from "@/lib/types";
 
-/** Embedded player provider (same one used by AnimeTM). */
+/** Embedded player provider. */
 export const STREAM_BASE_URL = "https://megaplay.buzz";
 export const STREAM_ORIGIN = STREAM_BASE_URL;
 
@@ -14,13 +15,42 @@ export interface StreamOptions {
   autoSkip?: boolean;
 }
 
-/** Builds the embeddable player URL for a MyAnimeList id + episode number. */
+/**
+ * Returns the number of released episodes for an anime, or `null` if unknown
+ * (e.g. a released/ongoing show without an AniList episode count or airing schedule).
+ */
+export function getReleasedEpisodeCount(
+  anime: Pick<AnimeSummary, "status" | "episodes" | "nextAiring">,
+): number | null {
+  if (anime.status === "NOT_YET_RELEASED") return 0;
+  if (anime.nextAiring) return Math.max(0, anime.nextAiring.episode - 1);
+  return anime.episodes;
+}
+
+/** Returns whether an episode with an optional UTC airdate has already aired. */
+export function isEpisodeReleased(
+  airDateUtc: string | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!airDateUtc) return true;
+  const parsed = Date.parse(airDateUtc);
+  return !Number.isFinite(parsed) || parsed <= now;
+}
+
+/**
+ * Builds the embeddable player URL for a MyAnimeList id + episode number.
+ * Returns null if inputs are not valid positive integers / known language.
+ */
 export function buildStreamUrl(
   malId: number,
   episode: number,
   lang: StreamLang,
   opts: StreamOptions = {},
-): string {
+): string | null {
+  if (!Number.isInteger(malId) || malId <= 0) return null;
+  if (!Number.isInteger(episode) || episode <= 0) return null;
+  if (lang !== "sub" && lang !== "dub") return null;
+
   const params = new URLSearchParams();
   if (opts.autoPlay) params.set("autoPlay", "1");
   if (opts.autoSkip) params.set("autoSkip", "1");
@@ -63,7 +93,21 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
       toggle: (key) => set({ [key]: !get()[key] } as Partial<PlayerPrefs>),
 
       savePosition: (animeId, pos) => {
-        const next = { ...get().positions, [animeId]: { ...pos, updatedAt: Date.now() } };
+        if (!Number.isInteger(animeId) || animeId <= 0) return;
+        if (!Number.isInteger(pos.episode) || pos.episode <= 0) return;
+        if (!Number.isFinite(pos.time) || pos.time < 0) return;
+        if (!Number.isFinite(pos.duration) || pos.duration < 0) return;
+
+        const safeTime = pos.duration > 0 ? Math.min(pos.time, pos.duration) : pos.time;
+        const next = {
+          ...get().positions,
+          [animeId]: {
+            episode: pos.episode,
+            time: safeTime,
+            duration: pos.duration,
+            updatedAt: Date.now(),
+          },
+        };
         const keys = Object.keys(next);
         if (keys.length > MAX_POSITIONS) {
           const oldest = keys

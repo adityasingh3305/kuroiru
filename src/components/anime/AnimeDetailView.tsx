@@ -6,6 +6,7 @@ import { ExternalLink, Play, Star } from "lucide-react";
 import type { AnimeDetail } from "@/lib/types";
 import { airStatusColor, formatLabel, titleCase } from "@/lib/format";
 import { pickImage, useAniZip } from "@/lib/aniZip";
+import { getReleasedEpisodeCount } from "@/lib/stream";
 import { useStore } from "@/lib/store";
 import WatchlistButton from "../user/WatchlistButton";
 import TabInfo from "./tabs/TabInfo";
@@ -36,7 +37,7 @@ export default function AnimeDetailView({
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [tab, setTab] = useState<Tab>("Info");
-  const { data: zip } = useAniZip(id);
+  const { data: zip, loading: zipLoading } = useAniZip(id);
   const progress = useStore((s) =>
     anime && s.hydrated ? (s.entries[anime.id]?.progress ?? 0) : 0,
   );
@@ -94,8 +95,23 @@ export default function AnimeDetailView({
     );
   }
 
-  const resume = progress > 0 && (!anime.episodes || progress < anime.episodes);
+  const releasedCount = getReleasedEpisodeCount(anime);
+  const malId = anime.malId ?? zip?.mappings?.mal_id ?? null;
+  const knownUnavailable = !zipLoading && !malId;
+  const canWatch =
+    anime.status !== "NOT_YET_RELEASED" &&
+    (releasedCount === null || releasedCount > 0) &&
+    !knownUnavailable;
+
+  const maxResumable = releasedCount ?? anime.episodes;
+  const resume = progress > 0 && (!maxResumable || progress < maxResumable);
   const watchHref = resume ? `/watch/${anime.id}?ep=${progress + 1}` : `/watch/${anime.id}`;
+  const watchLabel = resume
+    ? `Continue · Episode ${progress + 1}`
+    : progress > 0 && maxResumable && progress >= maxResumable
+      ? "Watch again"
+      : "Watch now";
+
   const statusColor = airStatusColor(anime.status);
   const alt = [anime.native, anime.romaji !== anime.title ? anime.romaji : null].filter(Boolean);
   const fanart = pickImage(zip, "Fanart");
@@ -165,20 +181,29 @@ export default function AnimeDetailView({
           </div>
         </div>
 
-        {anime.status !== "NOT_YET_RELEASED" && (
-          <Link
-            href={watchHref}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "mt-5 h-11 w-full gap-2 text-sm font-semibold sm:w-auto sm:px-6",
-            )}
-          >
-            <Play className="size-4 fill-current" />
-            {resume ? `Continue · Episode ${progress + 1}` : "Watch now"}
-          </Link>
-        )}
+        <div className="mt-5 space-y-3">
+          {canWatch && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href={watchHref}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-11 w-full gap-2 text-sm font-semibold sm:w-auto sm:px-6",
+                )}
+              >
+                <Play className="size-4 fill-current" />
+                {watchLabel}
+              </Link>
+              {releasedCount !== null && releasedCount > 0 && (
+                <span className="hidden text-xs text-dim tabular-nums sm:inline">
+                  {anime.episodes && releasedCount < anime.episodes
+                    ? `${releasedCount} of ${anime.episodes} eps available`
+                    : `${releasedCount} ${releasedCount === 1 ? "episode" : "episodes"} available`}
+                </span>
+              )}
+            </div>
+          )}
 
-        <div className="mt-3">
           <WatchlistButton anime={anime} />
         </div>
 
@@ -221,7 +246,12 @@ export default function AnimeDetailView({
             <TabInfo anime={anime} />
           </TabsContent>
           <TabsContent value="Episodes" className="pt-5">
-            <TabEpisodes anilistId={anime.id} progress={progress} />
+            <TabEpisodes
+              anilistId={anime.id}
+              progress={progress}
+              releasedCount={releasedCount}
+              canWatch={canWatch}
+            />
           </TabsContent>
           <TabsContent value="Relations" className="pt-5">
             <TabRelations anime={anime} />

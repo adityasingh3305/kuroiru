@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Bookmark, Minus, Plus, Star, Trash2 } from "lucide-react";
 import { useStore } from "@/lib/store";
@@ -56,13 +56,10 @@ export default function ListView() {
     [statusCounts, hydrated],
   );
 
-  const shown = tab === "ALL" ? all : all.filter((e) => e.status === tab);
+  const activeTab: WatchStatus | "ALL" =
+    hydrated && tab !== "ALL" && statusCounts[tab] === 0 ? "ALL" : tab;
 
-  useEffect(() => {
-    if (hydrated && tab !== "ALL" && statusCounts[tab] === 0) {
-      setTab("ALL");
-    }
-  }, [hydrated, tab, statusCounts]);
+  const shown = activeTab === "ALL" ? all : all.filter((e) => e.status === activeTab);
 
   return (
     <div>
@@ -79,7 +76,7 @@ export default function ListView() {
       </div>
 
       <Tabs
-        value={tab}
+        value={activeTab}
         onValueChange={(v) => setTab(v as WatchStatus | "ALL")}
         className="gap-5"
       >
@@ -88,7 +85,7 @@ export default function ListView() {
           className="no-scrollbar -mx-3 flex w-auto max-w-none justify-start gap-2 overflow-x-auto rounded-none bg-transparent px-3 py-1 group-data-horizontal/tabs:h-auto sm:mx-0 sm:px-0"
         >
           {visibleTabs.map((s) => {
-            const active = tab === s.value;
+            const active = activeTab === s.value;
             const count = hydrated ? (s.value === "ALL" ? all.length : statusCounts[s.value]) : 0;
             return (
               <TabsTrigger
@@ -111,7 +108,7 @@ export default function ListView() {
           })}
         </TabsList>
 
-        <TabsContent value={tab}>
+        <TabsContent value={activeTab}>
           {!hydrated ? (
             <div className="space-y-2.5">
               {[0, 1, 2].map((i) => (

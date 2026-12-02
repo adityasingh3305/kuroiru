@@ -10,26 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 function useSearch(q: string) {
-  const [phase, setPhase] = useState<SearchPhase>("idle");
-  const [results, setResults] = useState<AnimeSummary[]>([]);
-  const [active, setActive] = useState(-1);
+  const term = q.trim();
+  const [state, setState] = useState<{
+    term: string;
+    phase: SearchPhase;
+    results: AnimeSummary[];
+  }>({ term: "", phase: "idle", results: [] });
+  const [activeState, setActiveState] = useState<{ term: string; index: number }>({
+    term: "",
+    index: -1,
+  });
 
   useEffect(() => {
-    const term = q.trim();
-    if (term.length < 2) {
-      setResults([]);
-      setPhase("idle");
-      setActive(-1);
-      return;
-    }
-
-    setResults([]);
-    setPhase("debouncing");
-    setActive(-1);
+    if (term.length < 2) return;
 
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
-      setPhase("fetching");
+      setState({ term, phase: "fetching", results: [] });
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(term)}&perPage=7`, {
           signal: ctrl.signal,
@@ -37,13 +34,10 @@ function useSearch(q: string) {
         if (!res.ok) throw new Error();
         const data = await res.json();
         if (ctrl.signal.aborted) return;
-        setResults(data.results ?? []);
-        setPhase("done");
-        setActive(-1);
+        setState({ term, phase: "done", results: data.results ?? [] });
       } catch {
         if (!ctrl.signal.aborted) {
-          setResults([]);
-          setPhase("error");
+          setState({ term, phase: "error", results: [] });
         }
       }
     }, 250);
@@ -52,7 +46,22 @@ function useSearch(q: string) {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [q]);
+  }, [term]);
+
+  const phase: SearchPhase =
+    term.length < 2 ? "idle" : state.term === term ? state.phase : "debouncing";
+  const results = term.length >= 2 && state.term === term ? state.results : [];
+  const active = activeState.term === term ? activeState.index : -1;
+
+  const setActive = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      setActiveState((prev) => {
+        const current = prev.term === term ? prev.index : -1;
+        return { term, index: typeof next === "function" ? next(current) : next };
+      });
+    },
+    [term],
+  );
 
   return { phase, results, active, setActive };
 }

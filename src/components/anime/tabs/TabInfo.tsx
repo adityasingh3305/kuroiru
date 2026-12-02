@@ -32,9 +32,12 @@ export default function TabInfo({ anime }: { anime: AnimeDetail }) {
   const { data: zip, loading: zipLoading } = useAniZip(anime.id);
 
   useEffect(() => {
-    setNow(Date.now());
+    const init = setTimeout(() => setNow(Date.now()), 0);
     const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(init);
+      clearInterval(t);
+    };
   }, []);
 
   const streaming = anime.externalLinks.filter((l) => l.type === "STREAMING");

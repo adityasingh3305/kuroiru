@@ -118,7 +118,7 @@ export default function SearchView() {
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -157,16 +157,15 @@ export default function SearchView() {
     [filterParams],
   );
 
+  const requestKey = `${filterParams}|${retryKey}`;
+  const loading = loadedKey !== requestKey;
+
   useEffect(() => {
     loadMoreCtrl.current?.abort();
     loadMoreCtrl.current = null;
 
     const ctrl = new AbortController();
     generation.current += 1;
-
-    setLoading(true);
-    setLoadingMore(false);
-    setError(false);
 
     fetch(buildUrl(1), { signal: ctrl.signal })
       .then(async (r) => {
@@ -180,19 +179,22 @@ export default function SearchView() {
         setHasNext(d.hasNextPage);
         setTotal(d.total);
         setPage(1);
+        setError(false);
+        setLoadingMore(false);
       })
       .catch(() => {
         if (!ctrl.signal.aborted) {
           setError(true);
           setResults([]);
+          setLoadingMore(false);
         }
       })
       .finally(() => {
-        if (!ctrl.signal.aborted) setLoading(false);
+        if (!ctrl.signal.aborted) setLoadedKey(requestKey);
       });
 
     return () => ctrl.abort();
-  }, [buildUrl, retryKey]);
+  }, [buildUrl, requestKey]);
 
   const loadMore = useCallback(async () => {
     if (!hasNext || loadMoreCtrl.current) return;

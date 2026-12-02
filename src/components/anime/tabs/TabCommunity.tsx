@@ -53,18 +53,21 @@ function writeComments(animeId: number, list: Comment[]) {
 
 /** Comments are stored in this browser's localStorage (no server database). */
 export default function TabCommunity({ animeId }: { animeId: number }) {
-  const [comments, setComments] = useState<Comment[] | null>(null);
+  const [loaded, setLoaded] = useState<{ animeId: number; list: Comment[] } | null>(null);
   const [body, setBody] = useState("");
-  const [author, setAuthor] = useState("");
+  const [author, setAuthor] = useState(() =>
+    typeof window !== "undefined" ? (localStorage.getItem("kuroiru-name") ?? "") : "",
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setAuthor(localStorage.getItem("kuroiru-name") ?? "");
-  }, []);
-
-  useEffect(() => {
-    setComments(readComments(animeId));
+    const id = setTimeout(() => {
+      setLoaded({ animeId, list: readComments(animeId) });
+    }, 0);
+    return () => clearTimeout(id);
   }, [animeId]);
+
+  const comments = loaded?.animeId === animeId ? loaded.list : null;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +91,7 @@ export default function TabCommunity({ animeId }: { animeId: number }) {
       /* ignore */
     }
     setError(null);
-    setComments(next.slice(0, MAX_COMMENTS));
+    setLoaded({ animeId, list: next.slice(0, MAX_COMMENTS) });
     setBody("");
   };
 
